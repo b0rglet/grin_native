@@ -1,10 +1,14 @@
 name: grin
-description: The backend-neutral Grin wallet API. Wallet and backend interfaces, models, exceptions, units and events, in pure Dart. Apps depend on a backend package such as grin_native, which re-exports this one.
-version: 0.1.0
-repository: https://github.com/cypherstack/grin_dart
-# Not published. The maintainers decide when and where once the plugin has
-# been reviewed; never publish from a working tree.
-publish_to: none
+description: A backend-neutral Grin wallet API in pure Dart. Wallet and backend interfaces, typed models, exceptions, exact amount units and events.
+version: 0.0.1
+homepage: https://github.com/cypherstack/grin_dart
+repository: https://github.com/cypherstack/grin_dart/tree/main/packages/grin
+issue_tracker: https://github.com/cypherstack/grin_dart/issues
+topics:
+  - grin
+  - mimblewimble
+  - cryptocurrency
+  - wallet
 resolution: workspace
 
 environment:

@@ -1,9 +1,10 @@
 /// The backend-neutral Grin wallet API: the [GrinWalletApi] and
 /// [GrinWalletBackend] interfaces, models, exceptions, units and events.
 ///
-/// This package has no native code. Apps depend on a backend package, such
-/// as grin_native, which implements the wallet over the grin-ffi library and
-/// re-exports this library.
+/// This package has no native code. It is for code that takes a wallet
+/// backend without depending on one, and for backends and test fakes that
+/// implement it. grin_native carries the same API in its own library and
+/// does not depend on this package.
 library;
 
 export 'src/errors/grin_exception.dart';

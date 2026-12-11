@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 publish = false
 description = "C ABI over grin-wallet for package:grin_native"
-license = "Apache-2.0"
+license = "MIT"
 # include/grin_ffi.h is the committed C header. build.rs regenerates it only
 # when GRIN_FFI_WRITE_HEADER=1 is set; tests/header_test.rs checks it.
 include = ["Cargo.toml", "build.rs", "cbindgen.toml", "include/**", "src/**", "tests/**"]

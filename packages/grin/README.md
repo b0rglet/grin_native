@@ -1,17 +1,19 @@
 # grin
 
-`grin` provides the backend-neutral Dart API for a Grin wallet.
+A backend-neutral Dart API for a [Grin](https://grin.mw) wallet.
 
 It includes:
 
-- `GrinWalletBackend` for creating, opening, deleting, and validating wallets
+- `GrinWalletBackend` for creating, restoring, opening, deleting and
+  validating wallets
 - `GrinWalletApi` for balances, scans, transactions, Slatepack exchanges,
-  invoices, cancellation, reposting, and payment proofs
+  invoices, direct HTTP sends, cancellation, reposting and payment proofs
 - typed models, wallet events, and a sealed `GrinException` hierarchy
 - `parseGrin` and `formatGrin` for exact `BigInt` nanogrin amounts
 
-The package has no native code or runtime dependencies, so application code
-can use the same interfaces with a native backend or a test fake.
+The package is pure Dart with no runtime dependencies, so it runs anywhere
+Dart does, including the web. Use it for code that works with any wallet
+backend, and for backends and test fakes that implement one.
 
 ```dart
 import 'package:grin/grin.dart';
@@ -28,3 +30,14 @@ Future<String> addressFor(
   }
 }
 ```
+
+## Native backend
+
+[grin_native](https://pub.dev/packages/grin_native) implements this API over
+the Grin wallet Rust crates. It carries the same API in its own library and
+does not depend on this package, so an app that uses grin_native imports
+`package:grin_native/grin_native.dart` alone.
+
+## License
+
+MIT. See `LICENSE`.

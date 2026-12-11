@@ -1,10 +1,15 @@
 name: grin_native
-description: A Grin wallet API and native backend built over the grin-ffi Rust library.
-version: 0.1.0
-repository: https://github.com/cypherstack/grin_native
-# Not published. The maintainers decide when and where once the plugin has
-# been reviewed; never publish from a working tree.
-publish_to: none
+description: A Grin wallet for Dart and Flutter. The wallet API, and a native backend built from the Grin wallet Rust crates by a build hook.
+version: 0.0.1
+homepage: https://github.com/cypherstack/grin_native
+repository: https://github.com/cypherstack/grin_native/tree/main/packages/grin_native
+issue_tracker: https://github.com/cypherstack/grin_native/issues
+topics:
+  - grin
+  - mimblewimble
+  - cryptocurrency
+  - wallet
+  - ffi
 resolution: workspace
 
 environment:
@@ -15,9 +20,9 @@ dependencies:
   ffi: ^2.1.0
   hooks: ^2.2.0
   meta: ^1.16.0
-  # hook/build.dart builds rust/ with RustBuilder. Pinned together with
-  # code_assets ^1.2.1 (1.0.7 moves to code_assets ^2).
-  native_toolchain_rust: 1.0.6
+  # hook/build.dart builds rust/ with RustBuilder. 1.0.7 and later need
+  # code_assets ^2, so code_assets ^1.2.1 above keeps this at 1.0.6.
+  native_toolchain_rust: ^1.0.6
 
 dev_dependencies:
   ffigen: ^21.0.0
