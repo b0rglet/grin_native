@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   native:
-    uses: cypherstack/dnix/.github/workflows/native.yml@2fd2ed73b9037fe11436f2cde832d7e28d672fa9
+    uses: b0rglet/dnix/.github/workflows/native.yml@175a1c5908818a01d03eab444d3e40da88cbfe76
     with:
       package-dir: packages/grin_native
       macos-runner: xcode-27

@@ -125,9 +125,9 @@ packages:
     dependency: transitive
     description:
       path: "."
-      ref: "2fd2ed73b9037fe11436f2cde832d7e28d672fa9"
-      resolved-ref: "2fd2ed73b9037fe11436f2cde832d7e28d672fa9"
-      url: "https://github.com/cypherstack/dnix.git"
+      ref: "175a1c5908818a01d03eab444d3e40da88cbfe76"
+      resolved-ref: "175a1c5908818a01d03eab444d3e40da88cbfe76"
+      url: "https://github.com/b0rglet/dnix.git"
     source: git
     version: "0.1.0"
   fake_async:

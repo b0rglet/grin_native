@@ -12,7 +12,8 @@
       "aarch64-apple-ios": ["-DMDB_USE_POSIX_MUTEX=1", "-DMDB_USE_ROBUST=0"],
       "aarch64-apple-ios-sim": ["-DMDB_USE_POSIX_MUTEX=1", "-DMDB_USE_ROBUST=0"],
       "x86_64-apple-ios": ["-DMDB_USE_POSIX_MUTEX=1", "-DMDB_USE_ROBUST=0"]
-    }
+    },
+    "hostLibraries": { "git2": "libgit2", "z": "zlib" }
   },
   "toolchains": {
     "rust": "1.99.1",
