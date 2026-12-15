@@ -1,3 +1,8 @@
+## Unreleased
+
+- Build and verify the Rust library with dnix. The `test_utils` build still
+  uses Cargo to enable the in-process test chain.
+
 ## 0.0.1
 
 Initial release.

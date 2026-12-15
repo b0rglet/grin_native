@@ -1,7 +1,7 @@
 # Release build of grin-ffi for x86_64-pc-windows-msvc with the host
 # toolchain (rustup with the MSVC linker), and the export gate: 37 grin_
-# functions and no grin_test_ ones. This is what the build hook does on a
-# Windows host. Run in PowerShell:
+# functions and no grin_test_ ones. To verify the dnix release instead, run
+# dart tool/verify_release.dart windows from packages/grin_native.
 #
 #   tool\verify-windows.ps1 [-Flutter]
 #

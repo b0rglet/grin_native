@@ -1,37 +1,54 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:code_assets/code_assets.dart';
+import 'package:dnix/dnix.dart' show DnixConfig, buildNativeLibrary;
 import 'package:hooks/hooks.dart';
 import 'package:native_toolchain_rust/native_toolchain_rust.dart';
 
-/// Builds libgrin_ffi from `rust/` with the host Rust toolchain (rustup and
-/// cargo, at the version pinned by `rust/rust-toolchain.toml`) and bundles it
-/// as the code asset that `lib/src/ffi/bindings.g.dart` binds to.
-///
-/// Two user-defines, under `hooks.user_defines.grin_native`, both bools:
-///
-/// - `enabled` (default true): false builds and bundles nothing. It is for an
-///   app that depends on this package but has no Grin wallets; any call into
-///   the native backend then fails to find the library.
-/// - `test_utils` (default false): adds `--features test-utils`, which exports
-///   the grin_test_* functions the Dart tests drive an in-process chain with.
-///   Never set it in an app.
-///
-/// The library is built from source for the requested target.
-Future<void> main(List<String> args) => build(args, (input, output) async {
-  if (!input.config.buildCodeAssets) return;
-  if (!_boolUserDefine('enabled', input.userDefines['enabled'], absent: true)) {
-    return;
+/// Let dnix provide the release library unless the app opts out or the
+/// workspace requests the in-process test chain.
+Future<void> main(List<String> args) async {
+  // dnix owns the entire hook, so select the builder before calling build().
+  final input = _readInput(args);
+  final defines = input.userDefines;
+  if (!input.config.buildCodeAssets ||
+      !_boolUserDefine('enabled', defines['enabled'], absent: true)) {
+    return build(args, (_, _) async {});
   }
+  if (_boolUserDefine('test_utils', defines['test_utils'])) {
+    return build(args, _buildTestLibrary);
+  }
+  return buildNativeLibrary(args);
+}
 
+BuildInput _readInput(List<String> args) {
+  for (var i = 0; i < args.length; i++) {
+    final arg = args[i];
+    final path = switch (arg) {
+      '--config' when i + 1 < args.length => args[i + 1],
+      _ when arg.startsWith('--config=') => arg.substring('--config='.length),
+      _ => null,
+    };
+    if (path != null) {
+      final json = jsonDecode(File(path).readAsStringSync());
+      return BuildInput(json as Map<String, Object?>);
+    }
+  }
+  throw ArgumentError('grin_native: missing --config.');
+}
+
+// dnix builds the crate's default features. Only this local test build
+// enables the extra grin_test_* exports, which must stay out of releases.
+Future<void> _buildTestLibrary(
+  BuildInput input,
+  BuildOutputBuilder output,
+) async {
+  final package = DnixConfig.load(input.packageRoot);
   final config = input.config.code;
   final target = _rustTarget(config);
   final variable = target.replaceAll('-', '_');
   final linker = 'CARGO_TARGET_${variable.toUpperCase()}_LINKER';
-  final testUtils = _boolUserDefine(
-    'test_utils',
-    input.userDefines['test_utils'],
-  );
   final environment = <String, String>{
     // Cargo reads this variable for git dependencies. rust/.cargo/config.toml
     // sets the same thing, but cargo looks for config files from its working
@@ -100,20 +117,20 @@ Future<void> main(List<String> args) => build(args, (input, output) async {
   }
 
   await RustBuilder(
-    assetName: 'src/ffi/bindings.g.dart',
-    cratePath: 'rust',
-    extraCargoBuildArgs: [
-      '--locked',
-      '--lib',
-      if (testUtils) ...['--features', 'test-utils'],
-    ],
+    assetName: package.asset,
+    cratePath: package.rustWorkspace,
+    features: const ['test-utils'],
+    extraCargoBuildArgs: const ['--locked', '--lib'],
     extraCargoEnvironmentVariables: environment,
   ).run(input: input, output: output);
 
   // Cargo's dep-info lists compiled sources only; also rerun when a
   // manifest, the lock file or a newly added file in the crate changes.
-  output.dependencies.addAll(_sourceDependencies(input.packageRoot));
-});
+  output.dependencies.add(input.packageRoot.resolve(DnixConfig.fileName));
+  output.dependencies.addAll(
+    _sourceDependencies(input.packageRoot.resolve('${package.rustWorkspace}/')),
+  );
+}
 
 /// The cargo target triple for the asset being built.
 String _rustTarget(CodeConfig config) =>
@@ -151,8 +168,8 @@ bool _boolUserDefine(String key, Object? value, {bool absent = false}) =>
     };
 
 /// Every file under `rust/` except cargo's `target/` output.
-Iterable<Uri> _sourceDependencies(Uri packageRoot) sync* {
-  final crate = Directory.fromUri(packageRoot.resolve('rust/'));
+Iterable<Uri> _sourceDependencies(Uri workspace) sync* {
+  final crate = Directory.fromUri(workspace);
   if (!crate.existsSync()) return;
   final target = crate.uri.resolve('target/').toFilePath();
   for (final entity in crate.listSync(recursive: true, followLinks: false)) {
