@@ -1,6 +1,6 @@
 name: grin_native
-description: A Grin wallet for Dart and Flutter. The wallet API, and a native backend built from the Grin wallet Rust crates by a build hook.
-version: 0.0.1
+description: A Grin wallet for Dart and Flutter with a native Rust backend built with dnix.
+version: 0.0.2
 homepage: https://github.com/cypherstack/grin_native
 repository: https://github.com/cypherstack/grin_native/tree/main/packages/grin_native
 issue_tracker: https://github.com/cypherstack/grin_native/issues
@@ -17,11 +17,12 @@ environment:
 
 dependencies:
   code_assets: ^1.2.1
+  # Pin the matching dnix release commit in flake.nix and the native workflow.
+  dnix: ^0.1.0
   ffi: ^2.1.0
   hooks: ^2.2.0
   meta: ^1.16.0
-  # hook/build.dart builds rust/ with RustBuilder. 1.0.7 and later need
-  # code_assets ^2, so code_assets ^1.2.1 above keeps this at 1.0.6.
+  # Local Cargo releases and the in-process test chain.
   native_toolchain_rust: ^1.0.6
 
 dev_dependencies:

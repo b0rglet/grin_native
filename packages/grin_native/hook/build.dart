@@ -1,37 +1,60 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:code_assets/code_assets.dart';
+import 'package:dnix/dnix.dart' show buildNativeLibrary;
 import 'package:hooks/hooks.dart';
 import 'package:native_toolchain_rust/native_toolchain_rust.dart';
 
-/// Builds libgrin_ffi from `rust/` with the host Rust toolchain (rustup and
-/// cargo, at the version pinned by `rust/rust-toolchain.toml`) and bundles it
-/// as the code asset that `lib/src/ffi/bindings.g.dart` binds to.
-///
-/// Two user-defines, under `hooks.user_defines.grin_native`, both bools:
-///
-/// - `enabled` (default true): false builds and bundles nothing. It is for an
-///   app that depends on this package but has no Grin wallets; any call into
-///   the native backend then fails to find the library.
-/// - `test_utils` (default false): adds `--features test-utils`, which exports
-///   the grin_test_* functions the Dart tests drive an in-process chain with.
-///   Never set it in an app.
-///
-/// The library is built from source for the requested target.
-Future<void> main(List<String> args) => build(args, (input, output) async {
-  if (!input.config.buildCodeAssets) return;
-  if (!_boolUserDefine('enabled', input.userDefines['enabled'], absent: true)) {
-    return;
+/// Use dnix by default. Local Cargo builds can also enable the test chain.
+Future<void> main(List<String> args) async {
+  // dnix owns the entire hook, so select the builder before calling build().
+  final input = _readInput(args);
+  final defines = input.userDefines;
+  if (!input.config.buildCodeAssets ||
+      !_boolUserDefine('enabled', defines['enabled'], absent: true)) {
+    return build(args, (_, _) async {});
   }
+  final cargo = cargoBuilder(input);
+  if (cargo == null) return buildNativeLibrary(args);
+  return build(args, (input, output) async {
+    // Normalize Cargo's dependency paths before handing them to Dart.
+    final result = BuildOutputBuilder();
+    await cargo.run(input: input, output: result);
+    final built = result.build();
+    output.assets.code.addAll(built.assets.code);
+    output.dependencies.addAll(
+      cargoDependencies(input.packageRoot.resolve('rust/'), built.dependencies),
+    );
+  });
+}
+
+BuildInput _readInput(List<String> args) {
+  for (var i = 0; i < args.length; i++) {
+    final arg = args[i];
+    final path = switch (arg) {
+      '--config' when i + 1 < args.length => args[i + 1],
+      _ when arg.startsWith('--config=') => arg.substring('--config='.length),
+      _ => null,
+    };
+    if (path != null) {
+      final json = jsonDecode(File(path).readAsStringSync());
+      return BuildInput(json as Map<String, Object?>);
+    }
+  }
+  throw ArgumentError('grin_native: missing --config.');
+}
+
+/// Configures the local release build or returns null for dnix modes.
+RustBuilder? cargoBuilder(BuildInput input) {
+  final defines = input.userDefines;
+  final testUtils = _boolUserDefine('test_utils', defines['test_utils']);
+  if (!testUtils && defines['build'] != 'cargo') return null;
 
   final config = input.config.code;
   final target = _rustTarget(config);
   final variable = target.replaceAll('-', '_');
   final linker = 'CARGO_TARGET_${variable.toUpperCase()}_LINKER';
-  final testUtils = _boolUserDefine(
-    'test_utils',
-    input.userDefines['test_utils'],
-  );
   final environment = <String, String>{
     // Cargo reads this variable for git dependencies. rust/.cargo/config.toml
     // sets the same thing, but cargo looks for config files from its working
@@ -99,21 +122,14 @@ Future<void> main(List<String> args) => build(args, (input, output) async {
     });
   }
 
-  await RustBuilder(
+  return RustBuilder(
     assetName: 'src/ffi/bindings.g.dart',
     cratePath: 'rust',
-    extraCargoBuildArgs: [
-      '--locked',
-      '--lib',
-      if (testUtils) ...['--features', 'test-utils'],
-    ],
+    features: [if (testUtils) 'test-utils'],
+    extraCargoBuildArgs: const ['--locked', '--lib'],
     extraCargoEnvironmentVariables: environment,
-  ).run(input: input, output: output);
-
-  // Cargo's dep-info lists compiled sources only; also rerun when a
-  // manifest, the lock file or a newly added file in the crate changes.
-  output.dependencies.addAll(_sourceDependencies(input.packageRoot));
-});
+  );
+}
 
 /// The cargo target triple for the asset being built.
 String _rustTarget(CodeConfig config) =>
@@ -150,14 +166,22 @@ bool _boolUserDefine(String key, Object? value, {bool absent = false}) =>
       ),
     };
 
-/// Every file under `rust/` except cargo's `target/` output.
-Iterable<Uri> _sourceDependencies(Uri packageRoot) sync* {
-  final crate = Directory.fromUri(packageRoot.resolve('rust/'));
-  if (!crate.existsSync()) return;
+/// Merge Cargo's dep-info with the manifest, lock file and crate sources.
+Set<Uri> cargoDependencies(Uri workspace, Iterable<Uri> dependencies) {
+  final inputs = <Uri>{};
+  for (final dependency in dependencies) {
+    // Cargo lists the src directory without a trailing slash. Dart treats
+    // that as a missing file and reruns the hook on every build.
+    final directory = Directory.fromUri(dependency);
+    inputs.add(directory.existsSync() ? directory.uri : dependency);
+  }
+  final crate = Directory.fromUri(workspace);
+  if (!crate.existsSync()) return inputs;
   final target = crate.uri.resolve('target/').toFilePath();
   for (final entity in crate.listSync(recursive: true, followLinks: false)) {
     if (entity is! File) continue;
     if (entity.path.startsWith(target)) continue;
-    yield entity.uri;
+    inputs.add(entity.uri);
   }
+  return inputs;
 }

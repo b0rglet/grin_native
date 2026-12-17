@@ -1,0 +1,18 @@
+{
+  "release": "9f8838a517d0",
+  "date": "2026-12-15",
+  "files": {
+    "aarch64-apple-darwin/libgrin_ffi.dylib": "7ef6198eababf71d4e94b875db4ed08cd2a9ab8aa999fd2c7b63f5db1012f76b",
+    "aarch64-apple-ios-sim/libgrin_ffi.dylib": "10ac5ee5d9e24fcb025bcc128681a4bf56d2c309cd66ef6139048d14dbba6646",
+    "aarch64-apple-ios/libgrin_ffi.dylib": "2539685b1400cc76c243fa52a67398222e4759904b255c49dceac386d3cb16a9",
+    "aarch64-linux-android/libgrin_ffi.so": "784fd545ee81ccfbf8976f4f72e6f6092df2548c3af3b89746570c1aa4162b70",
+    "aarch64-pc-windows-gnullvm/grin_ffi.dll": "86f432b19b9f27c71e7384e74a384fb2ec1f1cadb83a77dd9f0fc6993f9e2b54",
+    "aarch64-unknown-linux-gnu/libgrin_ffi.so": "1f53ef17c5f54219422063144b2c9bba26ed7a9db1819923f4aca45491d60bdf",
+    "armv7-linux-androideabi/libgrin_ffi.so": "0f6c352351fb43911de3529fc9d03d9e8e4cb1a8271dc95c0cd9ff5d755e1461",
+    "x86_64-apple-darwin/libgrin_ffi.dylib": "317adba3ee9df0d3adf796470c6a3c23ff778f021065581ce76f5753fb42906e",
+    "x86_64-apple-ios/libgrin_ffi.dylib": "70d1168caa76cf076d58471a4003ed26482efa8a681f27c00ec429d0d10f68ea",
+    "x86_64-linux-android/libgrin_ffi.so": "7ff1678c5a14a18de25dfc09559780528e9d5fb644acb214bdf6bbc87089fbe1",
+    "x86_64-pc-windows-msvc/grin_ffi.dll": "e7c4e48bec12e9d71200541b20739b766255a7407edc742cf7ec72d84b7f69f2",
+    "x86_64-unknown-linux-gnu/libgrin_ffi.so": "5f48e45f6c08153dc9ed12805030d77477ebdefe6589e0d3d583d58445130cb3"
+  }
+}

@@ -4,6 +4,8 @@
 //   dart run tool/ci.dart --list          # print the stages
 //   dart run tool/ci.dart --only rust-test,dart-test
 //   dart run tool/ci.dart --skip android,flutter-build
+//   dart tool/ci.dart --dnix-symbols      # all targets from update_lock
+//   dart tool/ci.dart --dnix-symbols <file or directory> ...
 //
 // Stages, in order:
 //   rust-dups        cargo tree -d shows no duplicated grin or secp crates
@@ -17,7 +19,7 @@
 //   bindings         tool/regen_bindings.dart --check (header and ffigen output
 //                    are up to date)
 //   dart-analyze     dart analyze --fatal-infos in packages/grin and in
-//                    lib, test and hook of packages/grin_native
+//                    lib, test, hook and tool of packages/grin_native
 //   dart-format      dart format --set-exit-if-changed on the Dart sources
 //   dart-test        dart test in packages/grin (pure Dart) and
 //                    packages/grin_native (test_utils on)
@@ -33,8 +35,8 @@
 //   flutter-build    flutter build linux and apk (arm64) of the example
 //
 // The nm gate reads the dynamic symbol table (llvm-nm -D) for ELF files,
-// so a stripped library is checked the same way as an unstripped one, and
-// the COFF export table (llvm-readobj --coff-exports) for a DLL.
+// external definitions for Mach-O, and the COFF export table for DLLs.
+import 'dart:convert';
 import 'dart:io';
 
 const _ndkVersion = '28.2.13676358';
@@ -59,6 +61,20 @@ final List<String> _passed = [];
 
 Future<void> main(List<String> args) async {
   root = _repoRoot();
+  if (args.firstOrNull == '--dnix-symbols') {
+    try {
+      await _dnixSymbols(args.skip(1));
+    } on _GateFailure catch (e) {
+      stderr.writeln('dnix-symbols: ${e.message}');
+      exitCode = 1;
+    } on ProcessException catch (e) {
+      stderr.writeln(
+        'Cannot run ${e.executable}. Put LLVM on PATH. ${e.message}',
+      );
+      exitCode = 1;
+    }
+    return;
+  }
   final only = _listArg(args, '--only');
   final skip = _listArg(args, '--skip');
 
@@ -216,6 +232,7 @@ Future<void> dartAnalyze() async {
     'lib',
     'test',
     'hook',
+    'tool',
   ], grinNative);
 }
 
@@ -226,6 +243,7 @@ Future<void> dartFormat() => _run('dart', [
   'packages/grin_native/hook',
   'packages/grin_native/lib',
   'packages/grin_native/test',
+  'packages/grin_native/tool',
   'packages/grin_native/example/lib',
   'packages/grin_native/example/test',
   'packages/grin_native/example/integration_test',
@@ -334,6 +352,38 @@ Future<void> flutterBuild() async {
 
 // ---------------------------------------------------------------- helpers
 
+// With no paths, require every locked target in dnix's output directory.
+// Explicit paths allow checking a single platform or unpacked release.
+Future<void> _dnixSymbols(Iterable<String> paths) async {
+  if (paths.isEmpty) {
+    final lock = jsonDecode(
+      File('$grinNative/dnix.lock').readAsStringSync(),
+    ) as Map<String, Object?>;
+    final files = lock['files'] as Map<String, Object?>;
+    if (files.isEmpty) throw _GateFailure('no libraries in dnix.lock');
+    paths = files.keys.map((key) => '$grinNative/.dart_tool/dnix/$key');
+  }
+  for (final path in paths) {
+    final dir = Directory(path);
+    if (!dir.existsSync()) {
+      await _nmGate(File(path).absolute.path);
+      continue;
+    }
+    final libraries =
+        dir.absolute
+            .listSync(recursive: true, followLinks: false)
+            .whereType<File>()
+            .map((file) => file.path)
+            .where(RegExp(r'(libgrin_ffi\.(so|dylib)|grin_ffi\.dll)$').hasMatch)
+            .toList()
+          ..sort();
+    if (libraries.isEmpty) throw _GateFailure('no Grin libraries in $path');
+    for (final library in libraries) {
+      await _nmGate(library);
+    }
+  }
+}
+
 Future<void> _nmGate(String path) async {
   final file = File(path);
   if (!file.existsSync()) throw _GateFailure('missing $path');
@@ -345,12 +395,19 @@ Future<void> _nmGate(String path) async {
         .map((m) => m.group(1)!)
         .toList();
   } else {
-    final out = await _capture('llvm-nm', ['-D', '--defined-only', path], root);
+    final apple = path.endsWith('.dylib');
+    final out = await _capture('llvm-nm', [
+      if (!apple) '-D',
+      '--defined-only',
+      '--extern-only',
+      '--just-symbol-name',
+      path,
+    ], root);
     symbols = out
         .split('\n')
-        .map((l) => l.trim().split(RegExp(r'\s+')))
-        .where((p) => p.length >= 3 && p.last.startsWith('grin_'))
-        .map((p) => p.last)
+        .map((line) => line.trim())
+        .where((name) => name.startsWith(apple ? '_grin_' : 'grin_'))
+        .map((name) => apple ? name.substring(1) : name)
         .toList();
   }
   final test = symbols.where((s) => s.startsWith('grin_test_')).toList();
