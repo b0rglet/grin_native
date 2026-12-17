@@ -24,6 +24,19 @@ The workspace sets `test_utils: true` to build the test chain with Cargo.
 For the Cargo and dnix build modes and instructions for updating release hashes,
 see [the native package](packages/grin_native/README.md#build-options).
 
+To check the exports of existing dnix binaries, put LLVM's `llvm-nm` and
+`llvm-readobj` on `PATH` and run from the repository root.
+
+```sh
+dart tool/ci.dart --dnix-symbols
+```
+
+This checks every library listed in `dnix.lock` under
+`packages/grin_native/.dart_tool/dnix/` after `update_lock.dart`. To check
+a subset, pass one or more files or directories after `--dnix-symbols`.
+The command runs only the export check. Each library must export 37
+standard `grin_*` symbols and no `grin_test_*` symbols.
+
 ## License
 
 MIT. See `LICENSE`.
