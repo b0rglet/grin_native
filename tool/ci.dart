@@ -17,7 +17,7 @@
 //   bindings         tool/regen_bindings.dart --check (header and ffigen output
 //                    are up to date)
 //   dart-analyze     dart analyze --fatal-infos in packages/grin and in
-//                    lib, test and hook of packages/grin_native
+//                    lib, test, hook and tool of packages/grin_native
 //   dart-format      dart format --set-exit-if-changed on the Dart sources
 //   dart-test        dart test in packages/grin (pure Dart) and
 //                    packages/grin_native (test_utils on)
@@ -216,6 +216,7 @@ Future<void> dartAnalyze() async {
     'lib',
     'test',
     'hook',
+    'tool',
   ], grinNative);
 }
 
@@ -226,6 +227,7 @@ Future<void> dartFormat() => _run('dart', [
   'packages/grin_native/hook',
   'packages/grin_native/lib',
   'packages/grin_native/test',
+  'packages/grin_native/tool',
   'packages/grin_native/example/lib',
   'packages/grin_native/example/test',
   'packages/grin_native/example/integration_test',

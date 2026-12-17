@@ -1,0 +1,4 @@
+# Keep the native build inputs identical in Windows and Unix checkouts.
+packages/grin_native/rust/** text eol=lf
+packages/grin_native/dnix.* text eol=lf
+packages/grin_native/flake.* text eol=lf
