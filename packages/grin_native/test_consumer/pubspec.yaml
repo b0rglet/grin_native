@@ -7,7 +7,7 @@ environment:
   sdk: ^3.13.0
 
 dependencies:
-  grin_native: ^0.0.1
+  grin_native: ^0.0.2
 
 dev_dependencies:
   lints: ^6.0.0

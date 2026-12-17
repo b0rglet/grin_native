@@ -1,3 +1,11 @@
+## 0.0.2
+
+- Download the prebuilt Rust library with dnix and verify it against
+  `dnix.lock` by default. Set `mirror` to use a different download location.
+- Use `build: source` for a verified Nix build, `build: dev` for local
+  changes, or `build: cargo` for a Cargo release. Set `test_utils: true`
+  for the in-process test chain.
+
 ## 0.0.1
 
 Initial release.
